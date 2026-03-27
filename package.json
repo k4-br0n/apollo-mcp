@@ -1,0 +1,40 @@
+{
+  "name": "apollo-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for Apollo.io — search people, enrich contacts, manage sequences, deals, and more",
+  "type": "module",
+  "bin": {
+    "apollo-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc && shx chmod +x dist/index.js",
+    "dev": "tsc --watch",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "mcp",
+    "apollo",
+    "apollo.io",
+    "sales-intelligence",
+    "crm",
+    "ai",
+    "model-context-protocol"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.10.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "shx": "^0.3.4",
+    "typescript": "^5.8.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
