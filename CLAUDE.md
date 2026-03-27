@@ -46,6 +46,11 @@ Each tool file exports a single `register*Tools(server, client)` function. All t
 - All logging goes to `stderr` (never `stdout` — that's reserved for MCP protocol messages)
 - Import paths use `.js` extension (required for ESM with `"module": "NodeNext"`)
 
+## Git commits
+
+- Commit in small, logical portions (one concern per commit)
+- Write concise commit messages — no attribution, no `Co-Authored-By` lines
+
 ## Apollo API notes
 
 - Base URL: `https://api.apollo.io/api/v1`
