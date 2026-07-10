@@ -30,12 +30,13 @@ This is a TypeScript MCP (Model Context Protocol) server published as an npm pac
 |---|---|---|
 | `people.ts` | search_people, enrich_person, bulk_enrich_people | `/mixed_people/api_search`, `/people/match`, `/people/bulk_match` |
 | `organizations.ts` | search_organizations, enrich_organization, get_organization, get_organization_job_postings | `/mixed_companies/search`, `/organizations/enrich`, `/organizations/:id` |
-| `contacts.ts` | search_contacts, get_contact, create_contact, update_contact, bulk_create_contacts, list_contact_stages | `/contacts/*`, `/contact_stages` |
-| `accounts.ts` | search_accounts, get_account, create_account, update_account, list_account_stages | `/accounts/*`, `/account_stages` |
+| `contacts.ts` | search_contacts, get_contact, create_contact, update_contact, bulk_create_contacts, append_contact_labels, list_contact_stages | `/contacts/*`, `/contact_stages` |
+| `accounts.ts` | search_accounts, get_account, create_account, update_account, bulk_create_accounts, list_account_stages | `/accounts/*`, `/account_stages` |
 | `sequences.ts` | search_sequences, add_contacts_to_sequence, update_contact_sequence_status, get_sequence_email_stats, activate_sequence, deactivate_sequence | `/emailer_campaigns/*` |
 | `deals.ts` | list_deals, get_deal, create_deal, update_deal, list_deal_stages | `/opportunities/*`, `/deal_stages` |
 | `tasks.ts` | search_tasks, create_tasks | `/tasks/*` |
 | `admin.ts` | get_users, get_email_accounts, get_api_usage, get_custom_fields | `/users`, `/email_accounts`, `/usage_stats/*`, `/fields` |
+| `labels.ts` | list_labels | `/labels` |
 
 Each tool file exports a single `register*Tools(server, client)` function. All tool handlers follow the same pattern: call the API, return `ok(result)` on success or `err(e)` on failure. The `ok`/`err` helpers are defined locally in each file.
 
@@ -59,3 +60,4 @@ Each tool file exports a single `register*Tools(server, client)` function. All t
 - Enrichment endpoints consume credits per match
 - Search endpoints paginate via `page` / `per_page` (max 100/page, 50,000 total records)
 - Rate limit exceeded returns HTTP `429`
+- Apollo UI lists are API `labels`. `GET /labels` lists them. Contact create/update accepts `label_names`, but contact update replaces existing labels; use read-merge-write for append semantics. Account search accepts `account_label_ids`, and account bulk create accepts `append_label_names`; the public OpenAPI does not document adding labels to existing accounts.

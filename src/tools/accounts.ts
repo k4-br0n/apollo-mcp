@@ -20,7 +20,15 @@ export function registerAccountTools(server: McpServer, client: ApolloClient) {
         'Search accounts (companies) saved in your Apollo account. Distinct from the global organization search.',
       inputSchema: {
         q_keywords: z.string().optional().describe('Keyword search across account fields'),
+        q_organization_name: z
+          .string()
+          .optional()
+          .describe('Search account names. Apollo documents this as the account-name keyword field.'),
         account_stage_id: z.string().optional().describe('Filter by account stage ID'),
+        account_label_ids: z
+          .array(z.string())
+          .optional()
+          .describe('Filter by Apollo label/list IDs connected to accounts'),
         owner_id: z.string().optional().describe('Filter by account owner user ID'),
         sort_by_field: z.string().optional().describe('Field to sort by'),
         sort_ascending: z.boolean().optional().describe('Sort direction (true = ascending)'),
@@ -38,7 +46,8 @@ export function registerAccountTools(server: McpServer, client: ApolloClient) {
     },
     async (params) => {
       try {
-        const result = await client.post('/accounts/search', params as Record<string, unknown>);
+        const body = normalizeAccountSearchParams(params as Record<string, unknown>);
+        const result = await client.post('/accounts/search', body);
         return ok(result);
       } catch (e) {
         return err(e);
@@ -125,6 +134,50 @@ export function registerAccountTools(server: McpServer, client: ApolloClient) {
   );
 
   server.registerTool(
+    'bulk_create_accounts',
+    {
+      title: 'Bulk Create Accounts',
+      description:
+        'Create up to 100 Apollo accounts at once. Supports append_label_names, which applies Apollo lists/labels to all accounts in the request.',
+      inputSchema: {
+        accounts: z
+          .array(
+            z.object({
+              name: z.string().optional().describe('Company name'),
+              domain: z.string().optional().describe('Company website domain, without www'),
+              owner_id: z.string().optional().describe('User ID of the account owner'),
+              phone: z.string().optional().describe('Main phone number'),
+              raw_address: z.string().optional().describe('Address or location'),
+              linkedin_url: z.string().optional().describe('LinkedIn company page URL'),
+              account_stage_id: z.string().optional().describe('Account stage ID'),
+              typed_custom_fields: z.record(z.string()).optional().describe('Apollo custom field values'),
+            }),
+          )
+          .min(1)
+          .max(100)
+          .describe('Array of accounts to create'),
+        append_label_names: z
+          .array(z.string())
+          .optional()
+          .describe('Labels/lists to add to every account created in this request'),
+        run_dedupe: z
+          .boolean()
+          .optional()
+          .default(false)
+          .describe('Enable Apollo deduplication by domain, organization ID, and name'),
+      },
+    },
+    async (params) => {
+      try {
+        const result = await client.post('/accounts/bulk_create', params as Record<string, unknown>);
+        return ok(result);
+      } catch (e) {
+        return err(e);
+      }
+    },
+  );
+
+  server.registerTool(
     'list_account_stages',
     {
       title: 'List Account Stages',
@@ -141,4 +194,13 @@ export function registerAccountTools(server: McpServer, client: ApolloClient) {
       }
     },
   );
+}
+
+function normalizeAccountSearchParams(params: Record<string, unknown>): Record<string, unknown> {
+  const body = { ...params };
+  if (body.q_keywords && !body.q_organization_name) {
+    body.q_organization_name = body.q_keywords;
+  }
+  delete body.q_keywords;
+  return body;
 }

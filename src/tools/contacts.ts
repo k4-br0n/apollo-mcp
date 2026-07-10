@@ -23,6 +23,10 @@ export function registerContactTools(server: McpServer, client: ApolloClient) {
         contact_emails: z.array(z.string()).optional().describe('Filter by specific email addresses'),
         account_id: z.string().optional().describe('Filter by account ID'),
         contact_stage_id: z.string().optional().describe('Filter by contact stage ID'),
+        contact_label_ids: z
+          .array(z.string())
+          .optional()
+          .describe('Filter by Apollo label/list IDs connected to contacts'),
         owner_id: z.string().optional().describe('Filter by owner (user) ID'),
         sort_by_field: z
           .string()
@@ -89,6 +93,10 @@ export function registerContactTools(server: McpServer, client: ApolloClient) {
         website_url: z.string().optional().describe('Personal website URL'),
         linkedin_url: z.string().optional().describe('LinkedIn profile URL'),
         present_raw_address: z.string().optional().describe('Location (city, state, country)'),
+        label_names: z
+          .array(z.string())
+          .optional()
+          .describe('Apollo lists/labels to apply to the contact'),
         run_dedupe: z.boolean().optional().default(true).describe('Whether to run deduplication check'),
       },
     },
@@ -119,6 +127,12 @@ export function registerContactTools(server: McpServer, client: ApolloClient) {
         phone: z.string().optional().describe('Phone number'),
         linkedin_url: z.string().optional().describe('LinkedIn profile URL'),
         present_raw_address: z.string().optional().describe('Location'),
+        label_names: z
+          .array(z.string())
+          .optional()
+          .describe(
+            'Replace lists/labels this contact belongs to. Apollo overwrites existing contact labels when this is passed.',
+          ),
       },
     },
     async ({ contact_id, ...fields }) => {
@@ -150,6 +164,7 @@ export function registerContactTools(server: McpServer, client: ApolloClient) {
               owner_id: z.string().optional(),
               phone: z.string().optional(),
               linkedin_url: z.string().optional(),
+              label_names: z.array(z.string()).optional(),
             }),
           )
           .describe('Array of contacts to create'),
@@ -160,6 +175,29 @@ export function registerContactTools(server: McpServer, client: ApolloClient) {
         const result = await client.post('/contacts/bulk_create', {
           contacts,
         } as Record<string, unknown>);
+        return ok(result);
+      } catch (e) {
+        return err(e);
+      }
+    },
+  );
+
+  server.registerTool(
+    'append_contact_labels',
+    {
+      title: 'Append Contact Labels',
+      description:
+        'Safely add Apollo lists/labels to an existing contact. Reads current labels first, merges by name, then updates label_names so existing labels are preserved.',
+      inputSchema: {
+        contact_id: z.string().describe('The Apollo contact ID to update'),
+        label_names: z.array(z.string()).min(1).describe('Labels/lists to add to the contact'),
+      },
+    },
+    async ({ contact_id, label_names }) => {
+      try {
+        const existing = await client.get<unknown>(`/contacts/${contact_id}`);
+        const merged = mergeLabelNames(extractContactLabelNames(existing), label_names);
+        const result = await client.patch(`/contacts/${contact_id}`, { label_names: merged });
         return ok(result);
       } catch (e) {
         return err(e);
@@ -184,4 +222,30 @@ export function registerContactTools(server: McpServer, client: ApolloClient) {
       }
     },
   );
+}
+
+function extractContactLabelNames(response: unknown): string[] {
+  const root = isRecord(response) && isRecord(response.contact) ? response.contact : response;
+  if (!isRecord(root) || !Array.isArray(root.labels)) return [];
+
+  return root.labels
+    .map((label) => (isRecord(label) && typeof label.name === 'string' ? label.name : undefined))
+    .filter((name): name is string => Boolean(name));
+}
+
+function mergeLabelNames(existing: string[], additions: string[]): string[] {
+  const seen = new Set<string>();
+  const merged: string[] = [];
+  for (const name of [...existing, ...additions]) {
+    const trimmed = name.trim();
+    const key = trimmed.toLowerCase();
+    if (!trimmed || seen.has(key)) continue;
+    seen.add(key);
+    merged.push(trimmed);
+  }
+  return merged;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
 }

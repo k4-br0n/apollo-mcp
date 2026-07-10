@@ -11,6 +11,7 @@ import { registerSequenceTools } from './tools/sequences.js';
 import { registerDealTools } from './tools/deals.js';
 import { registerTaskTools } from './tools/tasks.js';
 import { registerAdminTools } from './tools/admin.js';
+import { registerLabelTools } from './tools/labels.js';
 
 const apiKey = process.env.APOLLO_API_KEY;
 if (!apiKey) {
@@ -34,6 +35,7 @@ registerSequenceTools(server, client);
 registerDealTools(server, client);
 registerTaskTools(server, client);
 registerAdminTools(server, client);
+registerLabelTools(server, client);
 
 async function main() {
   const transport = new StdioServerTransport();
